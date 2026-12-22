@@ -34,6 +34,7 @@ final class EventTapMonitor: ObservableObject {
     private var scrollTimer: DispatchSourceTimer?
     private var pendingVerticalScroll = 0.0
     private var pendingHorizontalScroll = 0.0
+    private var lastWheelInputTime: UInt64 = 0
     private var verticalRemainder = 0.0
     private var horizontalRemainder = 0.0
 
@@ -108,6 +109,7 @@ final class EventTapMonitor: ObservableObject {
     }
 
     private func enqueueSmoothScroll(vertical: Double, horizontal: Double) {
+        lastWheelInputTime = DispatchTime.now().uptimeNanoseconds
         pendingVerticalScroll += vertical
         pendingHorizontalScroll += horizontal
 
@@ -120,11 +122,13 @@ final class EventTapMonitor: ObservableObject {
     }
 
     private func emitSmoothScrollStep() {
-        // Low inertia releases the queued distance quickly; high inertia spreads
-        // the same distance over a longer tail. Incoming wheel movement is still
-        // accumulated immediately, so the slider changes glide rather than speed.
+        // Keep the response consistent while the wheel is actively turning.
+        // Apply the user's inertia setting only after wheel input has paused.
+        let elapsedSinceWheelInput = DispatchTime.now().uptimeNanoseconds &- lastWheelInputTime
+        let wheelIsActive = elapsedSinceWheelInput < 50_000_000
         let normalizedInertia = min(max(inertiaLevel / 100.0, 0.0), 1.0)
-        let releaseFraction = 0.55 - (normalizedInertia * 0.43)
+        let glideReleaseFraction = 0.55 - (normalizedInertia * 0.43)
+        let releaseFraction = wheelIsActive ? 0.28 : glideReleaseFraction
         let verticalStep = pendingVerticalScroll * releaseFraction
         let horizontalStep = pendingHorizontalScroll * releaseFraction
         pendingVerticalScroll -= verticalStep
