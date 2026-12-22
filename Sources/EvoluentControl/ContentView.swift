@@ -18,66 +18,109 @@ private struct MouseButton: Identifiable {
 
 struct ContentView: View {
     @EnvironmentObject private var monitor: HIDMonitor
+    @EnvironmentObject private var eventTap: EventTapMonitor
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            header
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("BUTTON TESTER")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1.4)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("PHYSICAL BUTTON TEST")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(.secondary)
 
-                Text("Press each button on your mouse. Its indicator will light up while the button is held.")
-                    .font(.system(size: 13))
+                    Text("Press each mouse button. Its indicator lights while the button is held.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(spacing: 8) {
+                    ForEach(MouseButton.all) { button in
+                        ButtonRow(
+                            button: button,
+                            isPressed: monitor.pressedUsages.contains(button.usage)
+                        )
+                    }
+                }
+
+                HStack(spacing: 9) {
+                    Circle()
+                        .fill(monitor.isListening ? Color.green : Color.orange)
+                        .frame(width: 8, height: 8)
+                    Text(monitor.status)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+
+                Divider()
+
+                eventCalibration
+
+                Divider()
+
+                HStack {
+                    Text("USB  •  Vendor 0x1A7C  •  Product 0x0191")
+                    Spacer()
+                    Text("macOS 13+")
+                }
+                .font(.system(size: 10))
+                .foregroundStyle(.tertiary)
+            }
+            .padding(26)
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var eventCalibration: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("MACOS EVENT CALIBRATION")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundStyle(.secondary)
+
+            Text("This checks which Quartz mouse-button numbers macOS assigns to the physical controls. At this stage every event is passed through unchanged; no clicks are blocked or remapped.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 10) {
+                Button(eventTap.isActive ? "Monitoring active" : "Start event monitor") {
+                    eventTap.start()
+                }
+                .disabled(eventTap.isActive)
+
+                Button("Open Accessibility Settings") {
+                    eventTap.openAccessibilitySettings()
+                }
+            }
+            .buttonStyle(.bordered)
+
+            HStack(alignment: .top, spacing: 9) {
+                Circle()
+                    .fill(eventTap.isActive ? Color.green : Color.orange)
+                    .frame(width: 8, height: 8)
+                    .padding(.top, 4)
+                Text(eventTap.status)
+                    .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(spacing: 8) {
-                ForEach(MouseButton.all) { button in
-                    ButtonRow(
-                        button: button,
-                        isPressed: monitor.pressedUsages.contains(button.usage)
-                    )
-                }
-            }
-
-            HStack(spacing: 9) {
-                Circle()
-                    .fill(monitor.isListening ? Color.green : Color.orange)
-                    .frame(width: 8, height: 8)
-                Text(monitor.status)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-
-            Divider()
-
-            HStack(alignment: .firstTextBaseline) {
-                Text("LAST EVENT")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("LAST QUARTZ EVENT")
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(.secondary)
-                Spacer()
-                Text(monitor.lastEvent)
+                Text(eventTap.lastEvent)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
                     .foregroundStyle(.primary)
             }
-
-            Spacer(minLength: 0)
-
-            HStack {
-                Text("USB  •  Vendor 0x1A7C  •  Product 0x0191")
-                Spacer()
-                Text("macOS 13+")
-            }
-            .font(.system(size: 10))
-            .foregroundStyle(.tertiary)
+            .padding(11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
         }
-        .padding(26)
-        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var header: some View {
@@ -100,7 +143,7 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text("0.1")
+            Text("0.2")
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 9)
