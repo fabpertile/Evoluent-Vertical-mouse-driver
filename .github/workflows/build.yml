@@ -1,0 +1,40 @@
+name: Build Evoluent Control
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          swift --version
+
+      - name: Build release
+        run: swift build -c release
+
+      - name: Package app
+        run: bash scripts/package-app.sh
+
+      - name: Verify app bundle
+        run: |
+          test -x "build/Evoluent Control.app/Contents/MacOS/EvoluentControl"
+          plutil -lint "build/Evoluent Control.app/Contents/Info.plist"
+
+      - name: Archive app
+        run: ditto -c -k --sequesterRsrc --keepParent "build/Evoluent Control.app" "build/Evoluent-Control-macOS.zip"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Evoluent-Control-macOS
+          path: build/Evoluent-Control-macOS.zip
+          if-no-files-found: error
