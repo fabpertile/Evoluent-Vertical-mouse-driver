@@ -16,7 +16,7 @@ final class EventTapMonitor: ObservableObject {
     private var runLoopSource: CFRunLoopSource?
 
     func start() {
-        guard eventTap == nil else { return }
+        UserDefaults.standard.set(true, forKey: "mappingsEnabled")\n        guard eventTap == nil else { return }
 
         let trusted = AXIsProcessTrustedWithOptions([
             kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
