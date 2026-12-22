@@ -1,23 +1,26 @@
 # Evoluent Control
 
-A native macOS utility for the wired Evoluent VerticalMouse 4 (Small), targeting macOS Ventura 13 and later.
+A native macOS utility for the wired Evoluent VerticalMouse 4 Small, targeting macOS Ventura 13 and later.
 
-## Current milestone
+## Current safety milestone
 
-Version 0.2 retains the working HID button tester and adds an active, pass-through Quartz event tap for calibration.
+Version 0.3 removes direct device access through `IOHIDManager`. The previous HID monitor attempted to open the mouse and reported `Could not open the mouse (error -536870174)`. Because Noo is also used for thumb-button Back/Forward, direct HID opening is no longer part of this app.
 
-The calibration monitor reports the Quartz button number and down/up event type that macOS assigns to each physical mouse action. **It currently passes every event through unchanged. It does not yet suppress or remap clicks.** This calibration is deliberate: the HID usage numbers must be matched to the actual Quartz events on the target Mac before remapping is enabled.
+The existing Noo assignments are to be preserved:
 
-| Physical control | HID usage |
-|---|---:|
-| Left click | 1 |
-| Right click | 2 |
-| Middle click | 3 |
-| Upper thumb | 4 |
-| Wheel click | 5 |
-| Lower thumb | 6 |
+| Physical control | Existing action |
+|---|---|
+| Thumb up | Forward |
+| Thumb down | Back |
 
-Confirmed on hardware: USB vendor ID 0x1A7C, product ID 0x0191.
+The app does not launch an event monitor automatically. The optional Quartz observer starts only when the user presses **Start observer**. It passes observed events through unchanged; it does not block, replace, or remap clicks. Press **Stop observer** to remove the event tap immediately.
+
+## Important limitations
+
+- The Quartz observer is diagnostic only, not a remapper.
+- Noo may transform or consume thumb-button events before they reach the Quartz observer. If those events are not visible, that does not mean the physical buttons are defective.
+- Do not run exclusive HID capture alongside Noo. Any replacement/remapping design must be tested with Noo stopped first and must include a reliable bypass/quit path.
+- Input Monitoring permission for direct HID access is no longer requested or used. Accessibility permission is needed only if the optional Quartz observer is started.
 
 ## Build
 
@@ -30,20 +33,18 @@ swift build -c release
 
 The app bundle is created at `build/Evoluent Control.app`.
 
-## Permissions
+## Confirmed hardware
 
-- **Input Monitoring** may be required for the direct HID button tester.
-- **Accessibility** permission is required for the active Quartz event tap. In the app, choose **Start event monitor**, then grant Evoluent Control access under **System Settings → Privacy & Security → Accessibility**. If necessary, add the app manually and press Start again.
-
-The event tap is active but pass-through only in this milestone. No physical click is blocked or replaced.
+- Evoluent VerticalMouse 4 Small, wired
+- USB vendor ID: `0x1A7C`
+- USB product ID: `0x0191`
+- Previously identified HID usages: left 1, right 2, middle 3, upper thumb 4, wheel 5, lower thumb 6.
 
 ## Roadmap
 
-- [x] Identify all six HID button usages on the wired VM4 Small.
-- [x] Live button monitor.
-- [x] Add a pass-through Quartz event tap for button-number calibration.
-- [ ] Validate the physical-button-to-Quartz-button mapping on Ventura.
-- [ ] Add configurable actions and safe event suppression/remapping.
-- [ ] Add persistent profiles and scroll-wheel preferences.
-
-The original Evoluent installer and driver files, if present in this repository, are retained unchanged.
+- [x] Identify all six physical HID usages using a standalone diagnostic.
+- [x] Remove direct HID opening from the app to avoid conflicts with Noo.
+- [x] Preserve Noo's Back/Forward thumb-button assignments.
+- [x] Make Quartz observation opt-in and pass-through only.
+- [ ] Verify observer coexistence with Noo on Ventura.
+- [ ] Design safe remapping with a reliable bypass.
