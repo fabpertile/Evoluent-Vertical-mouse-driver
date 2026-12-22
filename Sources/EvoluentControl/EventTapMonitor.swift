@@ -4,12 +4,12 @@ import Combine
 import CoreGraphics
 import Foundation
 
-/// An active, pass-through session event tap used to discover how macOS
-/// represents the Evoluent's physical buttons. It does not alter mouse events.
+/// Maps the Evoluent's two thumb buttons to standard macOS Back/Forward shortcuts.
+/// All other mouse events pass through unchanged.
 final class EventTapMonitor: ObservableObject {
     @Published private(set) var isActive = false
     @Published private(set) var status = "Not started"
-    @Published private(set) var lastEvent = "No Quartz mouse event observed"
+    @Published private(set) var lastEvent = "No mouse event observed"
     @Published private(set) var detectedControls: [String: String] = [:]
 
     private var eventTap: CFMachPort?
@@ -23,7 +23,7 @@ final class EventTapMonitor: ObservableObject {
         ] as CFDictionary)
 
         guard trusted else {
-            status = "Accessibility permission is required. Grant it, then press Start again."
+            status = "Accessibility permission is required. Grant it, then press Enable mappings again."
             return
         }
 
@@ -61,7 +61,7 @@ final class EventTapMonitor: ObservableObject {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         isActive = true
-        status = "Active — events are observed and passed through unchanged."
+        status = "Active — upper thumb = Forward (⌘]), lower thumb = Back (⌘[)."
     }
 
     func openAccessibilitySettings() {
@@ -69,6 +69,18 @@ final class EventTapMonitor: ObservableObject {
             return
         }
         NSWorkspace.shared.open(url)
+    }
+
+    private static func sendCommandShortcut(virtualKey: CGKeyCode) {
+        guard
+            let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: virtualKey, keyDown: true),
+            let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: virtualKey, keyDown: false)
+        else { return }
+
+        keyDown.flags = .maskCommand
+        keyUp.flags = .maskCommand
+        keyDown.post(tap: .cghidEventTap)
+        keyUp.post(tap: .cghidEventTap)
     }
 
     private static let handleEvent: CGEventTapCallBack = { _, type, event, userInfo in
@@ -93,9 +105,33 @@ final class EventTapMonitor: ObservableObject {
 
         let button = event.getIntegerValueField(.mouseEventButtonNumber)
         let isDown = type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown
+
+        // Physical Quartz button 3 is the upper thumb (Forward).
+        // Physical Quartz button 5 is the lower thumb (Back).
+        // Consume both press and release; emit one keyboard shortcut on press only.
+        if type == .otherMouseDown || type == .otherMouseUp {
+            if button == 3 || button == 5 {
+                if isDown {
+                    if button == 3 {
+                        sendCommandShortcut(virtualKey: 0x1E) // ANSI right bracket: ]
+                    } else {
+                        sendCommandShortcut(virtualKey: 0x21) // ANSI left bracket: [
+                    }
+                }
+
+                let description = button == 3
+                    ? "Upper thumb · Forward (⌘])"
+                    : "Lower thumb · Back (⌘[)"
+                DispatchQueue.main.async {
+                    monitor.lastEvent = description
+                    monitor.detectedControls[button == 3 ? "Upper thumb" : "Lower thumb"] = "Mapped"
+                }
+                return nil
+            }
+        }
+
         let eventName: String
         let controlName: String?
-
         switch type {
         case .leftMouseDown, .leftMouseUp:
             eventName = type == .leftMouseDown ? "Left down" : "Left up"
@@ -104,7 +140,7 @@ final class EventTapMonitor: ObservableObject {
             eventName = type == .rightMouseDown ? "Right down" : "Right up"
             controlName = "Right click"
         case .otherMouseDown, .otherMouseUp:
-            eventName = "Other \(isDown ? "down" : "up")"
+            eventName = "Other \(isDown ? "down" : "up") · Quartz button \(button)"
             switch button {
             case 2: controlName = "Middle click"
             case 4: controlName = "Wheel click"
@@ -116,13 +152,13 @@ final class EventTapMonitor: ObservableObject {
         }
 
         DispatchQueue.main.async {
-            monitor.lastEvent = "\(eventName) · Quartz button \(button)"
+            monitor.lastEvent = eventName
             if isDown, let controlName {
-                monitor.detectedControls[controlName] = "Detected · button \(button)"
+                monitor.detectedControls[controlName] = "Detected"
             }
         }
 
-        // Pass every original event through unchanged during calibration.
+        // Pass every non-thumb event through unchanged.
         return Unmanaged.passUnretained(event)
     }
 
@@ -136,7 +172,7 @@ final class EventTapMonitor: ObservableObject {
         runLoopSource = nil
         eventTap = nil
         isActive = false
-        status = "Stopped"
+        status = "Mappings disabled"
     }
 
     deinit {
