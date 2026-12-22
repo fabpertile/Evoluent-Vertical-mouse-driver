@@ -4,18 +4,35 @@ import Combine
 import CoreGraphics
 import Foundation
 
-/// Maps the Evoluent's two thumb buttons to standard macOS Back/Forward shortcuts.
-/// All other mouse events pass through unchanged.
+/// Maps the Evoluent's thumb buttons and optionally converts wheel steps into smooth pixel scrolling.
 final class EventTapMonitor: ObservableObject {
     @Published private(set) var isActive = false
     @Published private(set) var status = "Not started"
     @Published private(set) var lastEvent = "No mouse event observed"
     @Published private(set) var detectedControls: [String: String] = [:]
+    @Published var smoothScrollingEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(smoothScrollingEnabled, forKey: "smoothScrollingEnabled")
+            if !smoothScrollingEnabled {
+                pendingVerticalScroll = 0
+                pendingHorizontalScroll = 0
+                scrollTimer?.cancel()
+                scrollTimer = nil
+            }
+        }
+    }
 
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
+    private var scrollTimer: DispatchSourceTimer?
+    private var pendingVerticalScroll = 0.0
+    private var pendingHorizontalScroll = 0.0
+    private var verticalRemainder = 0.0
+    private var horizontalRemainder = 0.0
 
     init() {
+        UserDefaults.standard.register(defaults: ["smoothScrollingEnabled": true])
+        smoothScrollingEnabled = UserDefaults.standard.bool(forKey: "smoothScrollingEnabled")
         if UserDefaults.standard.bool(forKey: "mappingsEnabled") {
             DispatchQueue.main.async { [weak self] in self?.start() }
         }
@@ -37,7 +54,8 @@ final class EventTapMonitor: ObservableObject {
         let types: [CGEventType] = [
             .leftMouseDown, .leftMouseUp,
             .rightMouseDown, .rightMouseUp,
-            .otherMouseDown, .otherMouseUp
+            .otherMouseDown, .otherMouseUp,
+            .scrollWheel
         ]
         let mask = types.reduce(CGEventMask(0)) {
             $0 | (CGEventMask(1) << $1.rawValue)
@@ -78,6 +96,68 @@ final class EventTapMonitor: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
+    private func enqueueSmoothScroll(vertical: Double, horizontal: Double) {
+        pendingVerticalScroll += vertical
+        pendingHorizontalScroll += horizontal
+
+        guard scrollTimer == nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now(), repeating: .milliseconds(8), leeway: .milliseconds(1))
+        timer.setEventHandler { [weak self] in self?.emitSmoothScrollStep() }
+        scrollTimer = timer
+        timer.resume()
+    }
+
+    private func emitSmoothScrollStep() {
+        // Ease toward the accumulated wheel distance, producing a short natural glide.
+        let verticalStep = pendingVerticalScroll * 0.28
+        let horizontalStep = pendingHorizontalScroll * 0.28
+        pendingVerticalScroll -= verticalStep
+        pendingHorizontalScroll -= horizontalStep
+
+        verticalRemainder += verticalStep
+        horizontalRemainder += horizontalStep
+
+        let verticalPixels = Int32(verticalRemainder.rounded(.towardZero))
+        let horizontalPixels = Int32(horizontalRemainder.rounded(.towardZero))
+        verticalRemainder -= Double(verticalPixels)
+        horizontalRemainder -= Double(horizontalPixels)
+
+        if verticalPixels != 0 || horizontalPixels != 0,
+           let event = CGEvent(
+                scrollWheelEvent2Source: nil,
+                units: .pixel,
+                wheelCount: 2,
+                wheel1: verticalPixels,
+                wheel2: horizontalPixels,
+                wheel3: 0
+           ) {
+            event.post(tap: .cghidEventTap)
+        }
+
+        if abs(pendingVerticalScroll) < 0.35 && abs(pendingHorizontalScroll) < 0.35 {
+            let finalVertical = Int32(pendingVerticalScroll.rounded())
+            let finalHorizontal = Int32(pendingHorizontalScroll.rounded())
+            if finalVertical != 0 || finalHorizontal != 0,
+               let event = CGEvent(
+                    scrollWheelEvent2Source: nil,
+                    units: .pixel,
+                    wheelCount: 2,
+                    wheel1: finalVertical,
+                    wheel2: finalHorizontal,
+                    wheel3: 0
+               ) {
+                event.post(tap: .cghidEventTap)
+            }
+            pendingVerticalScroll = 0
+            pendingHorizontalScroll = 0
+            verticalRemainder = 0
+            horizontalRemainder = 0
+            scrollTimer?.cancel()
+            scrollTimer = nil
+        }
+    }
+
     private static func sendCommandShortcut(virtualKey: CGKeyCode) {
         guard
             let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: virtualKey, keyDown: true),
@@ -110,6 +190,24 @@ final class EventTapMonitor: ObservableObject {
             return Unmanaged.passUnretained(event)
         }
 
+        if type == .scrollWheel,
+           UserDefaults.standard.bool(forKey: "smoothScrollingEnabled") {
+            let verticalPoints = event.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)
+            let horizontalPoints = event.getIntegerValueField(.scrollWheelEventPointDeltaAxis2)
+            let verticalLines = event.getIntegerValueField(.scrollWheelEventDeltaAxis1)
+            let horizontalLines = event.getIntegerValueField(.scrollWheelEventDeltaAxis2)
+
+            // Traditional mouse wheels report line deltas; high-resolution wheels may report point deltas.
+            let vertical = Double(verticalPoints != 0 ? verticalPoints : verticalLines * 12)
+            let horizontal = Double(horizontalPoints != 0 ? horizontalPoints : horizontalLines * 12)
+            if vertical != 0 || horizontal != 0 {
+                DispatchQueue.main.async {
+                    monitor.enqueueSmoothScroll(vertical: vertical, horizontal: horizontal)
+                }
+            }
+            return nil
+        }
+
         let button = event.getIntegerValueField(.mouseEventButtonNumber)
         let isDown = type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown
 
@@ -120,9 +218,9 @@ final class EventTapMonitor: ObservableObject {
             if button == 3 || button == 5 {
                 if isDown {
                     if button == 3 {
-                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x1E) // ANSI right bracket: ]
+                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x1E)
                     } else {
-                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x21) // ANSI left bracket: [
+                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x21)
                     }
                 }
 
@@ -165,7 +263,6 @@ final class EventTapMonitor: ObservableObject {
             }
         }
 
-        // Pass every non-thumb event through unchanged.
         return Unmanaged.passUnretained(event)
     }
 
@@ -173,6 +270,10 @@ final class EventTapMonitor: ObservableObject {
         if persistPreference {
             UserDefaults.standard.set(false, forKey: "mappingsEnabled")
         }
+        scrollTimer?.cancel()
+        scrollTimer = nil
+        pendingVerticalScroll = 0
+        pendingHorizontalScroll = 0
         if let source = runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
         }
@@ -186,6 +287,7 @@ final class EventTapMonitor: ObservableObject {
     }
 
     deinit {
+        scrollTimer?.cancel()
         stop(persistPreference: false)
     }
 }
