@@ -113,9 +113,9 @@ final class EventTapMonitor: ObservableObject {
             if button == 3 || button == 5 {
                 if isDown {
                     if button == 3 {
-                        sendCommandShortcut(virtualKey: 0x1E) // ANSI right bracket: ]
+                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x1E) // ANSI right bracket: ]
                     } else {
-                        sendCommandShortcut(virtualKey: 0x21) // ANSI left bracket: [
+                        EventTapMonitor.sendCommandShortcut(virtualKey: 0x21) // ANSI left bracket: [
                     }
                 }
 
