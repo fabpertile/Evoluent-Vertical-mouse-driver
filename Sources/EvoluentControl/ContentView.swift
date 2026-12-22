@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var eventTap: EventTapMonitor
+    @EnvironmentObject private var loginAtLaunch: LoginAtLaunchManager
 
     private let controls: [(String, String)] = [
         ("Left click", "Quartz button 0 · unchanged"),
@@ -17,9 +18,7 @@ struct ContentView: View {
             header
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("MOUSE BUTTON MAPPING")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1.3).foregroundStyle(.secondary)
+                sectionTitle("MOUSE BUTTON MAPPING")
                 Text("Evoluent Control handles the two thumb buttons. The other four controls pass through to macOS unchanged.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -31,10 +30,8 @@ struct ContentView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("EVOLUENT CONTROL")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1.3).foregroundStyle(.secondary)
-                Text("Upper thumb sends Command–Right Bracket (Forward). Lower thumb sends Command–Left Bracket (Back). The original thumb-button events are intercepted so they cannot trigger twice.")
+                sectionTitle("EVOLUENT CONTROL")
+                Text("Upper thumb sends Command–Right Bracket (Forward). Lower thumb sends Command–Left Bracket (Back). Original thumb events are intercepted to prevent duplicate actions.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -56,18 +53,36 @@ struct ContentView: View {
                         .tracking(1.1).foregroundStyle(.secondary)
                     Text(eventTap.lastEvent)
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.primary)
                 }
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
             }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 9) {
+                sectionTitle("STARTUP")
+                Toggle("Launch Evoluent Control at login", isOn: Binding(
+                    get: { loginAtLaunch.isEnabled },
+                    set: { loginAtLaunch.setEnabled($0) }
+                ))
+                .toggleStyle(.switch)
+                Text("For reliable automatic launch, move Evoluent Control.app into the Applications folder before enabling this option.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !loginAtLaunch.statusMessage.isEmpty {
+                    Text(loginAtLaunch.statusMessage)
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
+
             Spacer(minLength: 0)
-            Text("Keep Evoluent Control running with mappings enabled. Quit Noo before testing to avoid competing mouse mappings.")
+            Text("The menu-bar icon gives quick access to mapping controls. Keep Noo quit while testing.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
-        .frame(minWidth: 520, minHeight: 650)
+        .frame(minWidth: 520, minHeight: 700)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -84,10 +99,15 @@ struct ContentView: View {
                 Text("VerticalMouse 4 Small · Wired").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("0.5").font(.system(size: 11, weight: .semibold, design: .monospaced))
+            Text("0.6").font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Color.secondary.opacity(0.10), in: Capsule())
         }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title).font(.system(size: 11, weight: .bold, design: .rounded))
+            .tracking(1.3).foregroundStyle(.secondary)
     }
 
     private func controlRow(title: String, detail: String) -> some View {
