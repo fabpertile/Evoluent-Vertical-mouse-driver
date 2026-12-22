@@ -30,13 +30,11 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.2</string>
+    <string>0.3</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
-    <key>NSInputMonitoringUsageDescription</key>
-    <string>Evoluent Control reads the six buttons on your Evoluent VerticalMouse 4 so it can display and configure their actions.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>
