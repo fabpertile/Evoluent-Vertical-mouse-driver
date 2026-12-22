@@ -10,6 +10,7 @@ final class EventTapMonitor: ObservableObject {
     @Published private(set) var isActive = false
     @Published private(set) var status = "Not started"
     @Published private(set) var lastEvent = "No Quartz mouse event observed"
+    @Published private(set) var detectedControls: [String: String] = [:]
 
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -60,7 +61,7 @@ final class EventTapMonitor: ObservableObject {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         isActive = true
-        status = "Active — events are being observed and passed through unchanged."
+        status = "Active — events are observed and passed through unchanged."
     }
 
     func openAccessibilitySettings() {
@@ -91,19 +92,34 @@ final class EventTapMonitor: ObservableObject {
         }
 
         let button = event.getIntegerValueField(.mouseEventButtonNumber)
-        let name: String
+        let isDown = type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown
+        let eventName: String
+        let controlName: String?
+
         switch type {
-        case .leftMouseDown: name = "Left down"
-        case .leftMouseUp: name = "Left up"
-        case .rightMouseDown: name = "Right down"
-        case .rightMouseUp: name = "Right up"
-        case .otherMouseDown: name = "Other down"
-        case .otherMouseUp: name = "Other up"
-        default: name = "Mouse event"
+        case .leftMouseDown, .leftMouseUp:
+            eventName = type == .leftMouseDown ? "Left down" : "Left up"
+            controlName = "Left click"
+        case .rightMouseDown, .rightMouseUp:
+            eventName = type == .rightMouseDown ? "Right down" : "Right up"
+            controlName = "Right click"
+        case .otherMouseDown, .otherMouseUp:
+            eventName = "Other \(isDown ? "down" : "up")"
+            switch button {
+            case 2: controlName = "Middle click"
+            case 4: controlName = "Wheel click"
+            default: controlName = nil
+            }
+        default:
+            eventName = "Mouse event"
+            controlName = nil
         }
 
         DispatchQueue.main.async {
-            monitor.lastEvent = "\(name) · Quartz button \(button)"
+            monitor.lastEvent = "\(eventName) · Quartz button \(button)"
+            if isDown, let controlName {
+                monitor.detectedControls[controlName] = "Detected · button \(button)"
+            }
         }
 
         // Pass every original event through unchanged during calibration.
