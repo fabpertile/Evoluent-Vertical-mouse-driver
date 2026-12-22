@@ -150,6 +150,7 @@ final class EventTapMonitor: ObservableObject {
                     wheel2: finalHorizontal,
                     wheel3: 0
                ) {
+                event.setIntegerValueField(.eventSourceUserData, value: Self.smoothScrollEventMarker)
                 event.post(tap: .cghidEventTap)
             }
             pendingVerticalScroll = 0
