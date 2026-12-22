@@ -16,7 +16,8 @@ final class EventTapMonitor: ObservableObject {
     private var runLoopSource: CFRunLoopSource?
 
     func start() {
-        UserDefaults.standard.set(true, forKey: "mappingsEnabled")\n        guard eventTap == nil else { return }
+        UserDefaults.standard.set(true, forKey: "mappingsEnabled")
+        guard eventTap == nil else { return }
 
         let trusted = AXIsProcessTrustedWithOptions([
             kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
@@ -162,7 +163,10 @@ final class EventTapMonitor: ObservableObject {
         return Unmanaged.passUnretained(event)
     }
 
-    func stop() {
+    func stop(persistPreference: Bool = true) {
+        if persistPreference {
+            UserDefaults.standard.set(false, forKey: "mappingsEnabled")
+        }
         if let source = runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
         }
@@ -176,6 +180,6 @@ final class EventTapMonitor: ObservableObject {
     }
 
     deinit {
-        stop()
+        stop(persistPreference: false)
     }
 }
