@@ -13,7 +13,9 @@ let package = Package(
             path: "Sources/EvoluentControl",
             linkerSettings: [
                 .linkedFramework("IOKit"),
-                .linkedFramework("AppKit")
+                .linkedFramework("AppKit"),
+                .linkedFramework("ApplicationServices"),
+                .linkedFramework("CoreGraphics")
             ]
         )
     ],
