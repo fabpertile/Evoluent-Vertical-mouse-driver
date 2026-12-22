@@ -3,22 +3,38 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var eventTap: EventTapMonitor
 
+    private let controls: [(String, String, String)] = [
+        ("Left click", "Mouse button 0", ""),
+        ("Right click", "Mouse button 1", ""),
+        ("Middle click", "Mouse button 2", ""),
+        ("Upper thumb", "No Quartz event seen yet", "Noo: Forward"),
+        ("Wheel click", "Mouse button 4", ""),
+        ("Lower thumb", "No Quartz event seen yet", "Noo: Back")
+    ]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 18) {
             header
-            VStack(alignment: .leading, spacing: 9) {
-                Text("EXISTING THUMB BUTTON ASSIGNMENTS")
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SIX PHYSICAL CONTROLS")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1.3).foregroundStyle(.secondary)
-                assignmentRow(title: "Thumb up", action: "Forward")
-                assignmentRow(title: "Thumb down", action: "Back")
+                Text("Start the observer, then press each control. Detected Quartz events will be marked below.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(controls, id: \.0) { control in
+                    controlRow(title: control.0, detail: control.1, assignment: control.2)
+                }
             }
+
             Divider()
+
             VStack(alignment: .leading, spacing: 10) {
-                Text("OPTIONAL EVENT OBSERVER")
+                Text("EVENT OBSERVER")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1.3).foregroundStyle(.secondary)
-                Text("The previous version opened the mouse directly through IOHIDManager. That direct HID access has been removed because it may conflict with Noo. This observer uses a pass-through macOS event tap only when you explicitly start it. It does not block or remap clicks.")
+                Text("This is a pass-through macOS event tap. It does not open the mouse directly, block clicks, or remap buttons. The thumb assignments shown are the existing Noo settings.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -46,10 +62,11 @@ struct ContentView: View {
                 .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
             }
             Spacer(minLength: 0)
-            Text("Keep Noo running. Stop this observer immediately if any mouse behaviour changes.")
+            Text("Keep Noo running. Stop the observer immediately if normal mouse behaviour changes.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
         }
-        .padding(26)
+        .padding(24)
+        .frame(minWidth: 520, minHeight: 650)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -66,21 +83,30 @@ struct ContentView: View {
                 Text("VerticalMouse 4 Small · Wired").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("0.3").font(.system(size: 11, weight: .semibold, design: .monospaced))
+            Text("0.4").font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Color.secondary.opacity(0.10), in: Capsule())
         }
     }
 
-    private func assignmentRow(title: String, action: String) -> some View {
-        HStack(spacing: 12) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            Spacer()
-            Text(action.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .rounded)).tracking(0.8)
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color.secondary.opacity(0.10), in: Capsule())
+    private func controlRow(title: String, detail: String, assignment: String) -> some View {
+        let observed = eventTap.detectedControls[title] ?? "Waiting for event"
+        return HStack(spacing: 10) {
+            Circle()
+                .fill(eventTap.detectedControls[title] == nil ? Color.secondary.opacity(0.35) : Color.green)
+                .frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(assignment.isEmpty ? detail : assignment)
+                    .font(.system(size: 10)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Text(observed)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundStyle(eventTap.detectedControls[title] == nil ? .secondary : .green)
+                .multilineTextAlignment(.trailing)
         }
-        .padding(11).background(Color.secondary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+        .padding(10)
+        .background(Color.secondary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
     }
 }
