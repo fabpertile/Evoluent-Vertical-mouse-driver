@@ -17,35 +17,38 @@ struct EvoluentControlApp: App {
         .windowResizability(.contentSize)
 
         MenuBarExtra("Evoluent Control", systemImage: "computermouse") {
-            VStack(alignment: .leading, spacing: 8) {
-                Label(
-                    eventTap.isActive ? "Mappings active" : "Mappings disabled",
-                    systemImage: eventTap.isActive ? "checkmark.circle.fill" : "pause.circle"
-                )
-                Divider()
-                Button(eventTap.isActive ? "Disable mappings" : "Enable mappings") {
-                    if eventTap.isActive {
-                        eventTap.stop()
-                    } else {
-                        eventTap.start()
-                    }
-                }
-                Button("Open Evoluent Control…") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == "main" }) {
-                        window.makeKeyAndOrderFront(nil)
-                    } else {
-                        NSApp.sendAction(Selector(("showWindow:")), to: nil, from: nil)
-                    }
-                }
-                Divider()
-                Button("Quit Evoluent Control") {
-                    NSApp.terminate(nil)
-                }
-            }
-            .padding(.vertical, 4)
+            MenuBarControls()
+                .environmentObject(eventTap)
         }
         .menuBarExtraStyle(.menu)
+    }
+}
+
+private struct MenuBarControls: View {
+    @EnvironmentObject private var eventTap: EventTapMonitor
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Label(
+            eventTap.isActive ? "Mappings active" : "Mappings disabled",
+            systemImage: eventTap.isActive ? "checkmark.circle.fill" : "pause.circle"
+        )
+        Divider()
+        Button(eventTap.isActive ? "Disable mappings" : "Enable mappings") {
+            if eventTap.isActive {
+                eventTap.stop()
+            } else {
+                eventTap.start()
+            }
+        }
+        Button("Open Evoluent Control…") {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        Divider()
+        Button("Quit Evoluent Control") {
+            NSApp.terminate(nil)
+        }
     }
 }
 
