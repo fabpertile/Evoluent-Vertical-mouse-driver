@@ -21,6 +21,11 @@ final class EventTapMonitor: ObservableObject {
             }
         }
     }
+    @Published var inertiaLevel: Double {
+        didSet {
+            UserDefaults.standard.set(inertiaLevel, forKey: "inertiaLevel")
+        }
+    }
 
     private static let smoothScrollEventMarker: Int64 = 0x45564F4C
 
@@ -33,8 +38,12 @@ final class EventTapMonitor: ObservableObject {
     private var horizontalRemainder = 0.0
 
     init() {
-        UserDefaults.standard.register(defaults: ["smoothScrollingEnabled": true])
+        UserDefaults.standard.register(defaults: [
+            "smoothScrollingEnabled": true,
+            "inertiaLevel": 35.0
+        ])
         smoothScrollingEnabled = UserDefaults.standard.bool(forKey: "smoothScrollingEnabled")
+        inertiaLevel = UserDefaults.standard.double(forKey: "inertiaLevel")
         if UserDefaults.standard.bool(forKey: "mappingsEnabled") {
             DispatchQueue.main.async { [weak self] in self?.start() }
         }
@@ -111,9 +120,13 @@ final class EventTapMonitor: ObservableObject {
     }
 
     private func emitSmoothScrollStep() {
-        // Ease toward the accumulated wheel distance, producing a short natural glide.
-        let verticalStep = pendingVerticalScroll * 0.28
-        let horizontalStep = pendingHorizontalScroll * 0.28
+        // Low inertia releases the queued distance quickly; high inertia spreads
+        // the same distance over a longer tail. Incoming wheel movement is still
+        // accumulated immediately, so the slider changes glide rather than speed.
+        let normalizedInertia = min(max(inertiaLevel / 100.0, 0.0), 1.0)
+        let releaseFraction = 0.55 - (normalizedInertia * 0.43)
+        let verticalStep = pendingVerticalScroll * releaseFraction
+        let horizontalStep = pendingHorizontalScroll * releaseFraction
         pendingVerticalScroll -= verticalStep
         pendingHorizontalScroll -= horizontalStep
 
