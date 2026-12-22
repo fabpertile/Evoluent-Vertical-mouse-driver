@@ -103,7 +103,7 @@ struct ContentView: View {
             Spacer(minLength: 8)
             Text(observed)
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(eventTap.detectedControls[title] == nil ? .secondary : .green)
+                .foregroundStyle(eventTap.detectedControls[title] == nil ? Color.secondary : Color.green)
                 .multilineTextAlignment(.trailing)
         }
         .padding(10)
