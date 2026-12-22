@@ -3,13 +3,13 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var eventTap: EventTapMonitor
 
-    private let controls: [(String, String, String)] = [
-        ("Left click", "Mouse button 0", ""),
-        ("Right click", "Mouse button 1", ""),
-        ("Middle click", "Mouse button 2", ""),
-        ("Upper thumb", "No Quartz event seen yet", "Noo: Forward"),
-        ("Wheel click", "Mouse button 4", ""),
-        ("Lower thumb", "No Quartz event seen yet", "Noo: Back")
+    private let controls: [(String, String)] = [
+        ("Left click", "Quartz button 0 · unchanged"),
+        ("Right click", "Quartz button 1 · unchanged"),
+        ("Middle click", "Quartz button 2 · unchanged"),
+        ("Upper thumb", "Quartz button 3 · Forward · ⌘]"),
+        ("Wheel click", "Quartz button 4 · unchanged"),
+        ("Lower thumb", "Quartz button 5 · Back · ⌘[")
     ]
 
     var body: some View {
@@ -17,31 +17,31 @@ struct ContentView: View {
             header
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("SIX PHYSICAL CONTROLS")
+                Text("MOUSE BUTTON MAPPING")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1.3).foregroundStyle(.secondary)
-                Text("Start the observer, then press each control. Detected Quartz events will be marked below.")
+                Text("Evoluent Control handles the two thumb buttons. The other four controls pass through to macOS unchanged.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(controls, id: \.0) { control in
-                    controlRow(title: control.0, detail: control.1, assignment: control.2)
+                    controlRow(title: control.0, detail: control.1)
                 }
             }
 
             Divider()
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("EVENT OBSERVER")
+                Text("EVOLUENT CONTROL")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1.3).foregroundStyle(.secondary)
-                Text("This is a pass-through macOS event tap. It does not open the mouse directly, block clicks, or remap buttons. The thumb assignments shown are the existing Noo settings.")
+                Text("Upper thumb sends Command–Right Bracket (Forward). Lower thumb sends Command–Left Bracket (Back). The original thumb-button events are intercepted so they cannot trigger twice.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
-                    Button(eventTap.isActive ? "Stop observer" : "Start observer") {
+                    Button(eventTap.isActive ? "Disable mappings" : "Enable mappings") {
                         if eventTap.isActive { eventTap.stop() } else { eventTap.start() }
                     }.buttonStyle(.borderedProminent)
-                    Button("Open Accessibility Settings") { eventTap.openAccessibilitySettings() }
+                    Button("Accessibility Settings") { eventTap.openAccessibilitySettings() }
                         .buttonStyle(.bordered)
                 }
                 HStack(alignment: .top, spacing: 9) {
@@ -51,7 +51,7 @@ struct ContentView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("LAST OBSERVED EVENT")
+                    Text("LAST MOUSE ACTION")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .tracking(1.1).foregroundStyle(.secondary)
                     Text(eventTap.lastEvent)
@@ -62,8 +62,9 @@ struct ContentView: View {
                 .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
             }
             Spacer(minLength: 0)
-            Text("Keep Noo running. Stop the observer immediately if normal mouse behaviour changes.")
+            Text("Keep Evoluent Control running with mappings enabled. Quit Noo before testing to avoid competing mouse mappings.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
         .frame(minWidth: 520, minHeight: 650)
@@ -83,27 +84,27 @@ struct ContentView: View {
                 Text("VerticalMouse 4 Small · Wired").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("0.4").font(.system(size: 11, weight: .semibold, design: .monospaced))
+            Text("0.5").font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Color.secondary.opacity(0.10), in: Capsule())
         }
     }
 
-    private func controlRow(title: String, detail: String, assignment: String) -> some View {
-        let observed = eventTap.detectedControls[title] ?? "Waiting for event"
+    private func controlRow(title: String, detail: String) -> some View {
+        let observed = eventTap.detectedControls[title] ?? "Ready"
+        let isThumb = title == "Upper thumb" || title == "Lower thumb"
         return HStack(spacing: 10) {
             Circle()
                 .fill(eventTap.detectedControls[title] == nil ? Color.secondary.opacity(0.35) : Color.green)
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13, weight: .semibold))
-                Text(assignment.isEmpty ? detail : assignment)
-                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(detail).font(.system(size: 10)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text(observed)
+            Text(isThumb ? (eventTap.isActive ? "Mapped" : "Disabled") : observed)
                 .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(eventTap.detectedControls[title] == nil ? Color.secondary : Color.green)
+                .foregroundStyle(isThumb && eventTap.isActive ? Color.green : Color.secondary)
                 .multilineTextAlignment(.trailing)
         }
         .padding(10)
