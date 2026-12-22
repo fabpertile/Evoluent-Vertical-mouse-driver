@@ -64,7 +64,23 @@ struct ContentView: View {
                 sectionTitle("SCROLLING")
                 Toggle("Smooth scrolling", isOn: $eventTap.smoothScrollingEnabled)
                     .toggleStyle(.switch)
-                Text("Converts wheel steps into flowing pixel-based scroll movement with a short, natural glide. Turn it off to restore the original wheel behaviour.")
+                HStack {
+                    Text("Inertia")
+                        .font(.system(size: 12, weight: .medium))
+                    Spacer()
+                    Text("\(Int(eventTap.inertiaLevel))%")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $eventTap.inertiaLevel, in: 0...100, step: 1) {
+                    Text("Inertia")
+                } minimumValueLabel: {
+                    Text("Low").font(.system(size: 10)).foregroundStyle(.secondary)
+                } maximumValueLabel: {
+                    Text("High").font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+                .disabled(!eventTap.smoothScrollingEnabled)
+                Text("Controls how long scrolling glides after each wheel movement. Low stops quickly; high gives a longer trackpad-like glide. It does not change the scroll distance.")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
