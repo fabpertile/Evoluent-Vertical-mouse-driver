@@ -61,6 +61,17 @@ struct ContentView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 9) {
+                sectionTitle("SCROLLING")
+                Toggle("Smooth scrolling", isOn: $eventTap.smoothScrollingEnabled)
+                    .toggleStyle(.switch)
+                Text("Converts wheel steps into flowing pixel-based scroll movement with a short, natural glide. Turn it off to restore the original wheel behaviour.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 9) {
                 sectionTitle("STARTUP")
                 Toggle("Launch Evoluent Control at login", isOn: Binding(
                     get: { loginAtLaunch.isEnabled },
@@ -82,7 +93,7 @@ struct ContentView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
-        .frame(minWidth: 520, minHeight: 700)
+        .frame(minWidth: 520, minHeight: 760)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -99,7 +110,7 @@ struct ContentView: View {
                 Text("VerticalMouse 4 Small · Wired").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("0.6").font(.system(size: 11, weight: .semibold, design: .monospaced))
+            Text("0.7").font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.secondary).padding(.horizontal, 9).padding(.vertical, 5)
                 .background(Color.secondary.opacity(0.10), in: Capsule())
         }
