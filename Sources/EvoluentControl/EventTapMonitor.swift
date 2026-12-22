@@ -22,6 +22,8 @@ final class EventTapMonitor: ObservableObject {
         }
     }
 
+    private static let smoothScrollEventMarker: Int64 = 0x45564F4C
+
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var scrollTimer: DispatchSourceTimer?
@@ -132,6 +134,7 @@ final class EventTapMonitor: ObservableObject {
                 wheel2: horizontalPixels,
                 wheel3: 0
            ) {
+            event.setIntegerValueField(.eventSourceUserData, value: Self.smoothScrollEventMarker)
             event.post(tap: .cghidEventTap)
         }
 
@@ -178,6 +181,12 @@ final class EventTapMonitor: ObservableObject {
         let monitor = Unmanaged<EventTapMonitor>
             .fromOpaque(userInfo)
             .takeUnretainedValue()
+
+        // Our generated pixel-scroll events must pass through untouched.
+        // Without this marker, the event tap intercepts its own output and swallows it.
+        if event.getIntegerValueField(.eventSourceUserData) == EventTapMonitor.smoothScrollEventMarker {
+            return Unmanaged.passUnretained(event)
+        }
 
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap = monitor.eventTap {
