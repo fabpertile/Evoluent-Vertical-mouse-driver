@@ -15,6 +15,12 @@ final class EventTapMonitor: ObservableObject {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
 
+    init() {
+        if UserDefaults.standard.bool(forKey: "mappingsEnabled") {
+            DispatchQueue.main.async { [weak self] in self?.start() }
+        }
+    }
+
     func start() {
         UserDefaults.standard.set(true, forKey: "mappingsEnabled")
         guard eventTap == nil else { return }
