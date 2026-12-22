@@ -46,7 +46,7 @@ struct ContentView: View {
 
             HStack(spacing: 9) {
                 Circle()
-                    .fill(Color.green)
+                    .fill(monitor.isListening ? Color.green : Color.orange)
                     .frame(width: 8, height: 8)
                 Text(monitor.status)
                     .font(.system(size: 12))
