@@ -7,6 +7,7 @@ final class HIDMonitor: ObservableObject {
     @Published private(set) var pressedUsages: Set<Int> = []
     @Published private(set) var status = "Starting HID monitor…"
     @Published private(set) var lastEvent = "No button activity yet"
+    @Published private(set) var isListening = false
 
     private var manager: IOHIDManager?
     private var isStarted = false
@@ -60,8 +61,10 @@ final class HIDMonitor: ObservableObject {
         manager = hidManager
 
         if result == kIOReturnSuccess {
+            isListening = true
             status = "HID listener active — press any mouse button"
         } else {
+            isListening = false
             status = "Could not open the mouse (error \(result)). Check Input Monitoring permission."
         }
     }
