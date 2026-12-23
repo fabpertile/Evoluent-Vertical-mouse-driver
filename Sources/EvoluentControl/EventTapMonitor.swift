@@ -128,7 +128,8 @@ final class EventTapMonitor: ObservableObject {
         let wheelIsActive = elapsedSinceWheelInput < 50_000_000
         let normalizedInertia = min(max(inertiaLevel / 100.0, 0.0), 1.0)
         // Extend the maximum glide to roughly three times the previous duration.
-        let glideReleaseFraction = 0.55 - (normalizedInertia * 0.51)
+        // Keep the extended glide, but increase its release rate so movement feels less sluggish.
+        let glideReleaseFraction = 0.55 - (normalizedInertia * 0.47)
         let releaseFraction = wheelIsActive ? 0.28 : glideReleaseFraction
         let verticalStep = pendingVerticalScroll * releaseFraction
         let horizontalStep = pendingHorizontalScroll * releaseFraction
