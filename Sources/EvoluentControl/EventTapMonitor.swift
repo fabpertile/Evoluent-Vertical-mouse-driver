@@ -229,9 +229,19 @@ final class EventTapMonitor: ObservableObject {
             // Traditional mouse wheels report line deltas; high-resolution wheels may report point deltas.
             let vertical = Double(verticalPoints != 0 ? verticalPoints : verticalLines * 12)
             let horizontal = Double(horizontalPoints != 0 ? horizontalPoints : horizontalLines * 12)
-            if vertical != 0 || horizontal != 0 {
+
+            // The Evoluent wheel is substantially slower than the desired trackpad-like feel.
+            // Apply a 10x multiplier to the incoming wheel distance before smoothing and inertia.
+            let scrollSpeedMultiplier = 10.0
+            let acceleratedVertical = vertical * scrollSpeedMultiplier
+            let acceleratedHorizontal = horizontal * scrollSpeedMultiplier
+
+            if acceleratedVertical != 0 || acceleratedHorizontal != 0 {
                 DispatchQueue.main.async {
-                    monitor.enqueueSmoothScroll(vertical: vertical, horizontal: horizontal)
+                    monitor.enqueueSmoothScroll(
+                        vertical: acceleratedVertical,
+                        horizontal: acceleratedHorizontal
+                    )
                 }
             }
             return nil
