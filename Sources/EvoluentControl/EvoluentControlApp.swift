@@ -8,13 +8,14 @@ struct EvoluentControlApp: App {
     @StateObject private var loginAtLaunch = LoginAtLaunchManager()
 
     var body: some Scene {
-        WindowGroup(id: "main") {
+        // A Settings scene does not open automatically at login.
+        // The window is shown only when requested from the menu-bar extra.
+        Settings {
             ContentView()
                 .environmentObject(eventTap)
                 .environmentObject(loginAtLaunch)
                 .frame(minWidth: 560, minHeight: 520)
         }
-        .windowResizability(.contentSize)
 
         MenuBarExtra("Evoluent Control", systemImage: "computermouse") {
             MenuBarControls()
@@ -26,7 +27,7 @@ struct EvoluentControlApp: App {
 
 private struct MenuBarControls: View {
     @EnvironmentObject private var eventTap: EventTapMonitor
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Label(
@@ -42,7 +43,7 @@ private struct MenuBarControls: View {
             }
         }
         Button("Open Evoluent Control…") {
-            openWindow(id: "main")
+            openSettings()
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
@@ -69,7 +70,7 @@ final class LoginAtLaunchManager: ObservableObject {
             isEnabled = SMAppService.mainApp.status == .enabled
         } catch {
             isEnabled = SMAppService.mainApp.status == .enabled
-            statusMessage = "Could not update Login Items: \(error.localizedDescription)"
+            statusMessage = "Could not update Login Items: \\(error.localizedDescription)"
         }
     }
 }
