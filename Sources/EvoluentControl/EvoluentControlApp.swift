@@ -27,7 +27,6 @@ struct EvoluentControlApp: App {
 
 private struct MenuBarControls: View {
     @EnvironmentObject private var eventTap: EventTapMonitor
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Label(
@@ -43,8 +42,8 @@ private struct MenuBarControls: View {
             }
         }
         Button("Open Evoluent Control…") {
-            openSettings()
             NSApp.activate(ignoringOtherApps: true)
+            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         }
         Divider()
         Button("Quit Evoluent Control") {
