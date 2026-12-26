@@ -72,7 +72,7 @@ struct ContentView: View {
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
-                Slider(value: $eventTap.inertiaLevel, in: 0...100, step: 1) {
+                Slider(value: $eventTap.inertiaLevel, in: 0...400, step: 1) {
                     Text("Inertia")
                 } minimumValueLabel: {
                     Text("Low").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -80,7 +80,7 @@ struct ContentView: View {
                     Text("High").font(.system(size: 10)).foregroundStyle(.secondary)
                 }
                 .disabled(!eventTap.smoothScrollingEnabled)
-                Text("Controls how long scrolling glides after each wheel movement. Low stops quickly; high gives a longer trackpad-like glide. It does not change the scroll distance.")
+                Text("Controls how long scrolling glides after each wheel movement. The range extends to 400% for up to 300% more inertia beyond the previous maximum. It does not change scroll distance.")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
