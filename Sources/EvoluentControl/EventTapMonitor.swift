@@ -126,17 +126,13 @@ final class EventTapMonitor: ObservableObject {
         // Apply the user's inertia setting only after wheel input has paused.
         let elapsedSinceWheelInput = DispatchTime.now().uptimeNanoseconds &- lastWheelInputTime
         let wheelIsActive = elapsedSinceWheelInput < 50_000_000
-        let inertiaSetting = min(max(inertiaLevel / 100.0, 0.0), 4.0)
-        // 0–100% retains the existing response. The extra 100–400% range
-        // progressively lowers the release rate for up to roughly 4x the
-        // previous maximum glide duration.
-        let glideReleaseFraction: Double
-        if inertiaSetting <= 1.0 {
-            glideReleaseFraction = 0.55 - (inertiaSetting * 0.47)
-        } else {
-            glideReleaseFraction = 0.08 - ((inertiaSetting - 1.0) * 0.02)
-        }
-        let releaseFraction = wheelIsActive ? 0.28 : glideReleaseFraction
+        // Keep the active-wheel response smooth, but leave enough queued
+        // movement for the inertia phase to continue after the wheel stops.
+        // The 0–400 slider maps continuously from a short glide to a much
+        // longer, gently decaying glide.
+        let normalizedInertia = min(max(inertiaLevel / 400.0, 0.0), 1.0)
+        let glideReleaseFraction = 0.12 - (normalizedInertia * 0.11)
+        let releaseFraction = wheelIsActive ? 0.12 : glideReleaseFraction
         let verticalStep = pendingVerticalScroll * releaseFraction
         let horizontalStep = pendingHorizontalScroll * releaseFraction
         pendingVerticalScroll -= verticalStep
@@ -163,7 +159,7 @@ final class EventTapMonitor: ObservableObject {
             event.post(tap: .cghidEventTap)
         }
 
-        if abs(pendingVerticalScroll) < 0.35 && abs(pendingHorizontalScroll) < 0.35 {
+        if abs(pendingVerticalScroll) < 0.05 && abs(pendingHorizontalScroll) < 0.05 {
             let finalVertical = Int32(pendingVerticalScroll.rounded())
             let finalHorizontal = Int32(pendingHorizontalScroll.rounded())
             if finalVertical != 0 || finalHorizontal != 0,
