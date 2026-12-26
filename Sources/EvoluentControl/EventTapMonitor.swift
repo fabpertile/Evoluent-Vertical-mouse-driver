@@ -126,10 +126,16 @@ final class EventTapMonitor: ObservableObject {
         // Apply the user's inertia setting only after wheel input has paused.
         let elapsedSinceWheelInput = DispatchTime.now().uptimeNanoseconds &- lastWheelInputTime
         let wheelIsActive = elapsedSinceWheelInput < 50_000_000
-        let normalizedInertia = min(max(inertiaLevel / 100.0, 0.0), 1.0)
-        // Extend the maximum glide to roughly three times the previous duration.
-        // Keep the extended glide, but increase its release rate so movement feels less sluggish.
-        let glideReleaseFraction = 0.55 - (normalizedInertia * 0.47)
+        let inertiaSetting = min(max(inertiaLevel / 100.0, 0.0), 4.0)
+        // 0–100% retains the existing response. The extra 100–400% range
+        // progressively lowers the release rate for up to roughly 4x the
+        // previous maximum glide duration.
+        let glideReleaseFraction: Double
+        if inertiaSetting <= 1.0 {
+            glideReleaseFraction = 0.55 - (inertiaSetting * 0.47)
+        } else {
+            glideReleaseFraction = 0.08 - ((inertiaSetting - 1.0) * 0.02)
+        }
         let releaseFraction = wheelIsActive ? 0.28 : glideReleaseFraction
         let verticalStep = pendingVerticalScroll * releaseFraction
         let horizontalStep = pendingHorizontalScroll * releaseFraction
